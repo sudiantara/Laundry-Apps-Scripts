@@ -1,0 +1,224 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <base target="_top">
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+  <style>
+    body { background-color: #f1f5f9; font-family: 'Segoe UI', sans-serif; }
+    .card-dashboard { border: none; border-radius: 15px; box-shadow: 0 4px 6px rgba(0,0,0,0.05); }
+    .status-badge { padding: 4px 10px; border-radius: 20px; font-size: 11px; font-weight: bold; color: white; text-transform: uppercase; }
+    .bg-masuk { background-color: #f1c40f; } .bg-proses { background-color: #3498db; } .bg-selesai { background-color: #27ae60; } .bg-diambil { background-color: #2c3e50; }
+    .filter-pill { cursor: pointer; border: 1px solid #ddd; background: white; transition: 0.3s; font-size: 12px; }
+    .filter-pill.active { background: #3498db; color: white !important; border-color: #3498db; }
+    .btn-bayar { background-color: #e74c3c; color: white; border-radius: 5px; font-size: 10px; padding: 2px 8px; border: none; }
+    .btn-lunas { background-color: #2ecc71; color: white; border-radius: 5px; font-size: 10px; padding: 2px 8px; border: none; }
+    .layanan-tag { background-color: #00d2d3; color: white; padding: 2px 8px; border-radius: 5px; font-size: 10px; font-weight: bold; }
+  </style>
+</head>
+<body>
+
+<div class="container py-3">
+  <div class="d-flex justify-content-between align-items-center mb-4">
+    <h4 class="fw-bold text-primary">🧺 LAUNDRY PRO DASHBOARD</h4>
+    <button class="btn btn-primary shadow-sm" data-bs-toggle="modal" data-bs-target="#modalOrder">+ ORDER BARU</button>
+  </div>
+
+  <div class="row g-3 mb-4 text-center">
+    <div class="col-md-3 col-6"><div class="card card-dashboard p-3"><h6>MASUK HARI INI</h6><h3 id="c-masuk">0</h3></div></div>
+    <div class="col-md-3 col-6"><div class="card card-dashboard p-3"><h6>PROSES</h6><h3 id="c-proses">0</h3></div></div>
+    <div class="col-md-3 col-6"><div class="card card-dashboard p-3"><h6>SIAP AMBIL</h6><h3 id="c-selesai">0</h3></div></div>
+    <div class="col-md-3 col-12"><div class="card card-dashboard p-3 bg-dark text-white"><h6>OMZET HARI INI</h6><h4 id="c-omzet">Rp 0</h4></div></div>
+  </div>
+
+  <div class="card card-dashboard p-3 mb-4">
+    <div class="row g-2 align-items-end">
+      <div class="col-6 col-md-3"><label class="small fw-bold">DARI:</label><input type="date" id="dateFrom" class="form-control" onchange="filterAndRender()"></div>
+      <div class="col-6 col-md-3"><label class="small fw-bold">SAMPAI:</label><input type="date" id="dateTo" class="form-control" onchange="filterAndRender()"></div>
+      <div class="col-12 col-md-6 text-end"><span class="fw-bold text-success" id="omzet-periode">Total Omzet Periode: Rp 0</span></div>
+    </div>
+  </div>
+
+  <div class="card card-dashboard p-3">
+    <div class="d-flex gap-2 mb-3 flex-wrap">
+       <span class="badge filter-pill rounded-pill px-3 py-2 text-dark active" onclick="applyStatusFilter('ALL', this)">ALL</span>
+       <span class="badge filter-pill rounded-pill px-3 py-2 text-dark" onclick="applyStatusFilter('MASUK', this)">MASUK</span>
+       <span class="badge filter-pill rounded-pill px-3 py-2 text-dark" onclick="applyStatusFilter('PROSES', this)">PROSES</span>
+       <span class="badge filter-pill rounded-pill px-3 py-2 text-dark" onclick="applyStatusFilter('SELESAI', this)">SELESAI</span>
+       <span class="badge filter-pill rounded-pill px-3 py-2 text-dark" onclick="applyStatusFilter('DIAMBIL', this)">DIAMBIL</span>
+    </div>
+    <div class="table-responsive">
+      <table class="table table-hover align-middle" style="font-size: 13px;">
+        <thead class="table-light">
+          <tr><th>NOTA</th><th>PELANGGAN</th><th>LAYANAN</th><th>TOTAL</th><th>ESTIMASI</th><th>BAYAR</th><th>STATUS</th><th>AKSI</th></tr>
+        </thead>
+        <tbody id="tableBody"></tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<div class="modal fade" id="modalDetail" tabindex="-1">
+  <div class="modal-dialog">
+    <div class="modal-content border-0">
+      <div class="modal-header bg-dark text-white"><h5>Detail Pelanggan</h5><button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button></div>
+      <div class="modal-body" id="detailBody"></div>
+    </div>
+  </div>
+</div>
+
+<div class="modal fade" id="modalOrder" tabindex="-1">
+  <div class="modal-dialog modal-lg">
+    <div class="modal-content border-0 shadow">
+      <form id="orderForm">
+        <div class="modal-header bg-primary text-white"><h5>Input Order Baru</h5><button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button></div>
+        <div class="modal-body row g-3">
+          <div class="col-6"><label class="small fw-bold">NOTA ID</label><input type="text" name="nota" class="form-control" required></div>
+          <div class="col-6"><label class="small fw-bold">NAMA PELANGGAN</label><input type="text" name="nama" class="form-control" required></div>
+          <div class="col-8"><label class="small fw-bold">HOTEL / ALAMAT</label><input type="text" name="alamat" class="form-control"></div>
+          <div class="col-4"><label class="small fw-bold">NO KAMAR</label><input type="text" name="no_kamar" class="form-control"></div>
+          <div class="col-4"><label class="small fw-bold">BERAT (KG)</label><input type="text" name="berat" class="form-control" placeholder="Contoh: 3.5" required></div>
+          <div class="col-4"><label class="small fw-bold">HARGA TOTAL</label><input type="number" name="harga" class="form-control" required></div>
+          <div class="col-4"><label class="small fw-bold">BAYAR</label><select name="status_bayar" class="form-select"><option value="Belum Bayar">Belum Bayar</option><option value="Lunas">Lunas</option></select></div>
+          <div class="col-6"><label class="small fw-bold">LAYANAN</label><select name="layanan" class="form-select"><option value="Normal">Normal</option><option value="Express">Express</option></select></div>
+          <div class="col-6"><label class="small fw-bold">ESTIMASI SELESAI</label><input type="datetime-local" name="jam_selesai" class="form-control" required></div>
+        </div>
+        <div class="modal-footer"><button type="submit" class="btn btn-primary w-100 fw-bold">SIMPAN ORDER</button></div>
+      </form>
+    </div>
+  </div>
+</div>
+
+<input type="file" id="cameraInput" accept="image/*" capture="camera" style="display:none">
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+<script>
+  let allData = [];
+  let currentStatusFilter = 'ALL';
+  let cNota, cNama;
+
+  document.addEventListener('DOMContentLoaded', () => {
+    const n = new Date();
+    const hariIni = new Date(n.getTime() - n.getTimezoneOffset() * 60000).toISOString().split('T')[0];
+    document.getElementById('dateFrom').value = hariIni;
+    document.getElementById('dateTo').value = hariIni;
+    fetchData();
+  });
+
+  function fetchData() {
+    google.script.run.withSuccessHandler(res => { allData = res; filterAndRender(); }).getLaundryData();
+  }
+
+  function filterAndRender() {
+    const from = document.getElementById('dateFrom').value;
+    const to = document.getElementById('dateTo').value;
+    const n = new Date();
+    const todayStr = new Date(n.getTime() - n.getTimezoneOffset() * 60000).toISOString().split('T')[0];
+
+    const tbody = document.getElementById('tableBody');
+    tbody.innerHTML = '';
+    let stats = { MASUK: 0, PROSES: 0, SELESAI: 0, OMZET_HARI: 0, OMZET_PERIODE: 0 };
+
+    allData.forEach(row => {
+      // Logic Dashboard
+      if(row[0] === todayStr) {
+        if(row[8] === 'MASUK') stats.MASUK++;
+        if(row[10] === 'Lunas') stats.OMZET_HARI += Number(row[7]);
+      }
+      if(row[8] === 'PROSES') stats.PROSES++;
+      if(row[8] === 'SELESAI') stats.SELESAI++;
+
+      // Logic Filter Tabel
+      const isInRange = (!from || row[0] >= from) && (!to || row[0] <= to);
+      if(isInRange) {
+        if(row[10] === 'Lunas') stats.OMZET_PERIODE += Number(row[7]);
+        if(currentStatusFilter === 'ALL' || row[8] === currentStatusFilter) {
+          const btnBayar = row[10] === 'Lunas' ? 
+            '<button class="btn-lunas">LUNAS</button>' : 
+            `<button class="btn-bayar" onclick="event.stopPropagation(); pay('${row[1]}')">BAYAR</button>`;
+          
+          const aksiBtn = `<button class="btn btn-sm btn-outline-secondary me-1" onclick="event.stopPropagation(); openCam('${row[1]}','${row[2]}','FOTO')">📸</button>` + 
+                          (row[8] === 'MASUK' ? `<button class="btn btn-sm btn-warning py-0" onclick="event.stopPropagation(); status('${row[1]}','PROSES')">CUCI</button>` : 
+                           row[8] === 'PROSES' ? `<button class="btn btn-sm btn-primary py-0" onclick="event.stopPropagation(); status('${row[1]}','SELESAI')">DONE</button>` : 
+                           row[8] === 'SELESAI' ? `<button class="btn btn-sm btn-success py-0" onclick="event.stopPropagation(); status('${row[1]}','DIAMBIL')">AMBIL</button>` : '');
+
+          tbody.insertAdjacentHTML('afterbegin', `
+            <tr onclick="showDetail('${row.join('|')}')" style="cursor:pointer">
+              <td>#${row[1]}</td>
+              <td><b>${row[2]}</b>${row[12] ? '<br><small class="text-primary">📁 Ada Foto</small>' : ''}</td>
+              <td><span class="layanan-tag">${row[6]}</span></td>
+              <td>Rp ${Number(row[7]).toLocaleString()}</td>
+              <td class="text-danger small">${row[9]}</td>
+              <td>${btnBayar}</td>
+              <td><span class="status-badge bg-${row[8].toLowerCase()}">${row[8]}</span></td>
+              <td><div class="d-flex">${aksiBtn}</div></td>
+            </tr>
+          `);
+        }
+      }
+    });
+
+    document.getElementById('c-masuk').innerText = stats.MASUK;
+    document.getElementById('c-proses').innerText = stats.PROSES;
+    document.getElementById('c-selesai').innerText = stats.SELESAI;
+    document.getElementById('c-omzet').innerText = 'Rp ' + stats.OMZET_HARI.toLocaleString();
+    document.getElementById('omzet-periode').innerText = 'Total Omzet Periode: Rp ' + stats.OMZET_PERIODE.toLocaleString();
+  }
+
+  function showDetail(dataStr) {
+    const r = dataStr.split('|');
+    const html = `
+      <table class="table table-sm">
+        <tr><th>Nota</th><td>#${r[1]}</td></tr>
+        <tr><th>Nama</th><td>${r[2]}</td></tr>
+        <tr><th>Alamat</th><td>${r[3] || '-'}</td></tr>
+        <tr><th>Kamar</th><td>${r[4] || '-'}</td></tr>
+        <tr><th>Berat</th><td>${r[5]} Kg</td></tr>
+        <tr><th>Layanan</th><td>${r[6]}</td></tr>
+        <tr><th>Total</th><td>Rp ${Number(r[7]).toLocaleString()}</td></tr>
+        <tr><th>Status</th><td>${r[8]} (${r[10]})</td></tr>
+      </table>
+      ${r[12] ? `<a href="${r[12]}" target="_blank" class="btn btn-primary btn-sm w-100">Buka Folder Foto</a>` : ''}
+    `;
+    document.getElementById('detailBody').innerHTML = html;
+    new bootstrap.Modal(document.getElementById('modalDetail')).show();
+  }
+
+  function applyStatusFilter(s, el) {
+    document.querySelectorAll('.filter-pill').forEach(p => p.classList.remove('active', 'text-white'));
+    el.classList.add('active', 'text-white');
+    currentStatusFilter = s; filterAndRender();
+  }
+
+  function pay(id) { 
+    if(confirm("Konfirmasi Lunas untuk Nota #" + id + "?")) {
+      google.script.run.withSuccessHandler(fetchData).updatePaymentStatus(id); 
+    }
+  }
+  
+  function status(id, n) { 
+    if(confirm("Ubah status ke " + n + "?")) {
+      google.script.run.withSuccessHandler(fetchData).updateOrderStatus(id, n); 
+    }
+  }
+
+  function openCam(nota, nama, tipe) { cNota = nota; cNama = nama; document.getElementById('cameraInput').click(); }
+
+  document.getElementById('cameraInput').onchange = function(e) {
+    const reader = new FileReader();
+    reader.onload = function(evt) {
+      google.script.run.withSuccessHandler(() => { alert("Foto Berhasil!"); fetchData(); })
+        .uploadFoto(evt.target.result, cNota, cNama, "FOTO");
+    };
+    reader.readAsDataURL(e.target.files[0]);
+  };
+
+  document.getElementById('orderForm').onsubmit = function(e) {
+    e.preventDefault();
+    google.script.run.withSuccessHandler(() => { 
+      bootstrap.Modal.getInstance(document.getElementById('modalOrder')).hide(); 
+      this.reset(); fetchData(); 
+    }).saveOrder(Object.fromEntries(new FormData(this)));
+  };
+</script>
+</body>
+</html>
